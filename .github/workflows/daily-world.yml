@@ -54,15 +54,16 @@ jobs:
           orch = HorizonOrchestrator(cfg, storage)
           since = now - timedelta(hours=24)
           report, items = asyncio.run(orch.collect_for_digest(since))
+          collected_at = datetime.now(timezone.utc)  # Trending timestamps are assigned during the fetch.
           problems = list(report.sources_with_errors)
           groups = {"github": [], "hackernews": [], "rss": []}
           labels = {"github": "GitHub", "hackernews": "Hacker News", "rss": "RSS"}
           for item in sorted(items, key=lambda x: x.published_at.timestamp(), reverse=True):
               key = item.source_type.value
-              if key in groups and since.timestamp() <= item.published_at.timestamp() <= now.timestamp():
+              if key in groups and since.timestamp() <= item.published_at.timestamp() <= collected_at.timestamp():
                   groups[key].append((labels[key], item.title, str(item.url)))
           heading = "海外科技日报"
-          stats = "最近 24 小时，按链接去重后 · " + " · ".join(f"{labels[k]} {len(v)}" for k, v in groups.items())
+          stats = "最近 24 小时及 GitHub 当日趋势，按链接去重后 · " + " · ".join(f"{labels[k]} {len(v)}" for k, v in groups.items())
 
           # Treat feed data as text. Only link to ordinary public HTTP(S) source URLs.
           def make_link(label, url):
