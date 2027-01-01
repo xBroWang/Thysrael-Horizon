@@ -338,8 +338,10 @@ Tool arguments:
 - Results exclude the current URL and collapse repeated links, including
   translations and fragment, trailing-slash, and tracking-parameter variants. Earlier background,
   historical callbacks, comments, and reference lists are not indexed as evidence.
-- Tokenization uses whole words, and overlapping two-character tokens for Chinese,
-  Japanese, and Korean. It can match phrases in these languages without an extra
+- Tokenization keeps vowel signs and other combining marks within Devanagari
+  and Bengali words. It uses whole words for most scripts and overlapping
+  two-character tokens for Chinese, Japanese, and Korean. It can match phrases
+  in these three languages without an extra
   segmenter, but does not infer word forms, synonyms, or cross-language
   equivalence. No matching terms means no results.
 
@@ -399,7 +401,9 @@ where different treatments of the same subject should remain separate:
 Topic deduplication runs within each resolved profile. Disabling it does not
 disable the orchestrator's earlier URL deduplication: items with the same
 normalized URL and requested profile or candidate list are still merged before
-analysis. Different requested routes stay separate at that stage; individual
+analysis. For arXiv, abstract and PDF links with the same identifier count as
+one URL. A link to a specific version stays distinct from a link to the latest
+version. Different requested routes stay separate at that stage; individual
 scrapers may also deduplicate their results before routing.
 
 ## Localized Output
