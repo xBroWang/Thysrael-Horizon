@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   digest:
-    if: github.repository == 'xBroWang/horizon' && github.ref == 'refs/heads/main'
+    if: github.repository == 'xBroWang/Thysrael-Horizon' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Only check out the reviewed TrendRadar source. No Horizon credentials are forwarded.
-          repository: xBroWang/TrendRadar
+          repository: xBroWang/sansan0-TrendRadar
           ref: 217f1d027fbecef0d4ddcaf4932de67844d3a07c
           persist-credentials: false
           sparse-checkout: |

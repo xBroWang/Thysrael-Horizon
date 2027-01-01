@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   digest:
-    if: github.repository == 'xBroWang/horizon' && github.ref == 'refs/heads/main'
+    if: github.repository == 'xBroWang/Thysrael-Horizon' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
