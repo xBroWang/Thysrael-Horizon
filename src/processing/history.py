@@ -11,7 +11,6 @@ from pathlib import Path
 import re
 from typing import Any
 import unicodedata
-from urllib.parse import urldefrag
 
 from ..ai.localization import LABELS
 from ..common.links import encode_digest_url
@@ -33,6 +32,7 @@ _SOURCE_LINE = re.compile(r"^(?:[a-z]|\\?_)+ · ")
 # Search-only normalization. NFKC would also conflate technical terms like X² and X2.
 _FULLWIDTH_ASCII = {code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)}
 _ARABIC_VOWEL_SIGNS = re.compile("[\u064b-\u065f\u0670]")
+_HEBREW_POINTS = re.compile("[\u05b0-\u05bd\u05bf\u05c1\u05c2\u05c7]")
 _STOP_WORDS = set("a an and are as at be by for from in is it of on or the to was with".split())
 
 # A word ends where the script changes: Arabic writes "and" or "to" together with the next
@@ -69,6 +69,7 @@ def _tokenize(text: str) -> list[str]:
     # İ casefolds to i plus a combining dot, which would split İstanbul into i and stanbul.
     text = text.replace("i\u0307", "i")
     text = _ARABIC_VOWEL_SIGNS.sub("", text)
+    text = _HEBREW_POINTS.sub("", text)
     normalized = text if text.isascii() else text.translate(_FULLWIDTH_ASCII)
 
     terms = []
@@ -87,7 +88,7 @@ def _url_key(url: str) -> object:
     try:
         return deduplication_url_key(encoded)
     except ValueError:  # An archived link can be malformed.
-        return urldefrag(encoded)[0].rstrip("/")
+        return encoded.partition("#")[0].rstrip("/")
 
 
 @dataclass(frozen=True)

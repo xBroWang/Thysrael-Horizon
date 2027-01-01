@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import shlex
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -36,6 +37,7 @@ from ..models import (
 )
 from ..storage.manager import ConfigError, StorageManager
 from .presets import load_presets, match_sources
+from .sources import SETUP_SOURCE_TYPES, build_source_config
 
 
 console = Console(stderr=True)
@@ -274,55 +276,23 @@ def build_config(
 
     for src in selected_sources:
         src_type = src.get("type", "")
-        cfg = src.get("config", {})
-
-        if src_type == "github_user":
-            github_sources.append(GitHubSourceConfig(
-                type="user_events",
-                username=cfg.get("username", ""),
-                enabled=True,
-            ))
-        elif src_type == "github_repo":
-            github_sources.append(GitHubSourceConfig(
-                type="repo_releases",
-                owner=cfg.get("owner", ""),
-                repo=cfg.get("repo", ""),
-                enabled=True,
-            ))
-        elif src_type == "github_trending":
-            github_sources.append(GitHubSourceConfig(
-                type="trending",
-                since=cfg.get("since"),
-                language=cfg.get("language"),
-                spoken_language=cfg.get("spoken_language"),
-                enabled=True,
-                category=cfg.get("category", ""),
-            ))
-        elif src_type == "rss":
-            rss_sources.append(RSSSourceConfig(
-                name=cfg.get("name", ""),
-                url=cfg.get("url", ""),
-                enabled=True,
-                category=cfg.get("category", ""),
-            ))
-        elif src_type == "reddit_subreddit":
-            reddit_subreddits.append(RedditSubredditConfig(
-                subreddit=cfg.get("subreddit", ""),
-                sort=cfg.get("sort", "hot"),
-                fetch_limit=cfg.get("fetch_limit", 15),
-                min_score=cfg.get("min_score", 50),
-            ))
-        elif src_type == "reddit_user":
-            reddit_users.append(RedditUserConfig(
-                username=cfg.get("username", ""),
-            ))
-        elif src_type == "telegram":
-            telegram_channels.append(TelegramChannelConfig(
-                channel=cfg.get("channel", ""),
-                fetch_limit=cfg.get("fetch_limit", 20),
-            ))
-        elif src_type == "hackernews":
+        if src_type == "hackernews":
             hn_enabled = True
+            continue
+        if src_type not in SETUP_SOURCE_TYPES:
+            continue
+
+        model = build_source_config(src_type, src.get("config", {}))
+        if isinstance(model, GitHubSourceConfig):
+            github_sources.append(model)
+        elif isinstance(model, RSSSourceConfig):
+            rss_sources.append(model)
+        elif isinstance(model, RedditSubredditConfig):
+            reddit_subreddits.append(model)
+        elif isinstance(model, RedditUserConfig):
+            reddit_users.append(model)
+        elif isinstance(model, TelegramChannelConfig):
+            telegram_channels.append(model)
 
     reddit_config = RedditConfig(
         enabled=bool(reddit_subreddits or reddit_users),
@@ -547,13 +517,18 @@ def main():
     path = storage.save_config(config, backup=True)
 
     # Summary
+    command = ["horizon"]
+    if args.data_dir != parser.get_default("data_dir"):
+        command += ["--data-dir", args.data_dir]
+    if args.config:
+        command += ["--config", args.config]
     console.print(Panel(
         Text.assemble(
             (f"✓ Configuration saved to {path}\n\n", "green"),
             f"  AI:      {ai_config.provider.value} / {ai_config.model}\n",
             f"  Sources: {_count_sources(config)} total\n",
             f"  Profile: {config.processing.default_profile}\n\n",
-            "Run ", ("horizon", "bold cyan"), " to start aggregating!",
+            "Run ", (shlex.join(command), "bold cyan"), " to start aggregating!",
         ),
         title="Setup Complete",
         border_style="green",
